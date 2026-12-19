@@ -101,9 +101,13 @@ segment start). `EpisodeResult`: `final_delay` (incumbent at ≤ *B*), `curve`, 
 
 ```python
 class Controller(Protocol):
-    name: str; epochs: int | None
+    name: str
+    epochs: int | None
+
     def reset(self, context: EpisodeContext) -> None: ...
-    def act(self, observation: Observation) -> Decision: ...   # Decision(action, fallback: str | None)
+    def act(
+        self, observation: Observation
+    ) -> Decision: ...  # Decision(action, fallback: str | None)
     def observe(self, observation: Observation) -> None: ...
 ```
 
