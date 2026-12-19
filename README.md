@@ -77,6 +77,7 @@ railway-disruption-recovery/
 ├── docs/                    # Design notes and results
 ├── experiments/             # Experiment records and summaries
 ├── notebooks/               # Exploration notebooks
+├── requirements/            # Lock file inputs and how to regenerate it
 ├── scripts/                 # Command-line entry points
 ├── src/
 │   └── rail_recovery/       # Python package
@@ -92,6 +93,7 @@ railway-disruption-recovery/
 ├── CONTRIBUTING.md
 ├── LICENSE
 ├── pyproject.toml
+├── requirements.txt         # Pinned environment, installed with one command
 └── THIRD_PARTY_NOTICES.md
 ```
 
@@ -110,12 +112,11 @@ git clone --recurse-submodules https://github.com/bemiraiB/railway-disruption-re
 cd railway-disruption-recovery
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -e ".[sim]"            # package + Flatland 3
-pip install -e ".[dev]"            # pytest, Ruff, pre-commit
+pip install --no-deps -r requirements.txt
 pre-commit install
 ```
 
-Install the two extras in separate commands. `flatland-rl` 3.0.15 declares an outdated `pytest<5` requirement, so a single combined install fails to resolve. Installing them in order works, and pip prints a warning you can ignore.
+That one command installs the package, Flatland 3, the development tools and the C++ build tools, all at pinned versions. `--no-deps` is needed because `flatland-rl` 3.0.15 declares an outdated `pytest<5` requirement; every dependency is already pinned in `requirements.txt`, so nothing is skipped. See [`requirements/README.md`](requirements/README.md) for details.
 
 ### Run the checks
 
@@ -128,7 +129,6 @@ pytest
 ### Build the C++ core
 
 ```bash
-pip install -e ".[bindings]"
 cmake -S cpp -B build -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
 cmake --build build --config Release
 ```

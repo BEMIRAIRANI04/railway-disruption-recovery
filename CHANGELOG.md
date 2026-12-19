@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Fully pinned `requirements.txt` so the whole environment installs with one command, with its inputs in `requirements/`.
+
 - Project structure for a Python package (`src/rail_recovery`) with a C++ core (`cpp/`) built through pybind11.
 - `pyproject.toml` with pinned Flatland 3 (`flatland-rl==3.0.15`) and development tooling (pytest, Ruff, pre-commit).
 - MAPF-LNS, MAPF-LNS2, the Flatland 2020 solution and mapf-lns-unified as pinned git submodules under `third_party/`.

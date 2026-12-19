@@ -9,12 +9,11 @@ git clone --recurse-submodules https://github.com/bemiraiB/railway-disruption-re
 cd railway-disruption-recovery
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -e ".[sim]"
-pip install -e ".[dev]"
+pip install --no-deps -r requirements.txt
 pre-commit install
 ```
 
-The two installs are separate on purpose. `flatland-rl` 3.0.15 declares an old `pytest<5` requirement, so installing both extras in one command fails to resolve. Installing them one after the other works, and pip prints a warning that can be ignored.
+`requirements.txt` pins every dependency. To add or change one, edit `requirements/requirements.in` and regenerate the lock file as described in [`requirements/README.md`](requirements/README.md).
 
 ## Workflow
 

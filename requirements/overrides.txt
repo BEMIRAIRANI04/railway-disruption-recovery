@@ -1,0 +1,8 @@
+# flatland-rl 3.0.15 declares pytest<5 as an install requirement, but pytest 4.x
+# does not run on Python 3.10+. The simulator itself does not use pytest, so this
+# override replaces that pin when the lock file is generated.
+pytest>=8.0
+
+# flatland-rl also lists the "dataclasses" backport unconditionally. It is only
+# needed on Python < 3.7, and no release installs on Python 3.10+, so drop it.
+dataclasses ; python_version < '3.7'

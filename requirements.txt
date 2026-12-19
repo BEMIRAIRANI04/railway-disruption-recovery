@@ -1,0 +1,332 @@
+# Fully pinned environment for development, tests and the C++ bindings.
+#
+# Install everything with one command, from the repository root:
+#
+#     pip install --no-deps -r requirements.txt
+#
+# --no-deps is required. flatland-rl 3.0.15 declares outdated requirements
+# (pytest<5 and the dataclasses backport) that do not install on Python 3.10+.
+# Every transitive dependency is already pinned below, so nothing is missing.
+#
+# Do not edit by hand. To change a dependency, edit requirements/requirements.in
+# and regenerate (see requirements/README.md).
+
+asttokens==3.0.2
+    # via stack-data
+async-timeout==5.0.1 ; python_full_version < '3.11.3'
+    # via redis
+attrs==26.1.0
+    # via flatland-rl
+cachetools==7.3.6 ; python_full_version < '3.11'
+    # via tox
+cachetools==8.0.5 ; python_full_version >= '3.11'
+    # via tox
+certifi==2026.11.20
+    # via requests
+cfgv==3.5.0
+    # via pre-commit
+charset-normalizer==3.5.3
+    # via requests
+click==8.5.1
+    # via flatland-rl
+cloudpickle==1.2.2
+    # via gym
+cmake==4.5.1
+    # via -r requirements/requirements.in
+colorama==0.4.6
+    # via
+    #   ipython
+    #   pytest
+    #   tox
+comm==0.2.3
+    # via ipywidgets
+contourpy==1.3.2 ; python_full_version < '3.11'
+    # via matplotlib
+contourpy==1.3.3 ; python_full_version >= '3.11'
+    # via matplotlib
+coverage==7.16.2 ; python_full_version < '3.11'
+    # via pytest-cov
+coverage==7.18.0 ; python_full_version >= '3.11'
+    # via pytest-cov
+crowdai-api==0.1.22
+    # via flatland-rl
+cycler==0.12.1
+    # via matplotlib
+decorator==5.3.2 ; python_full_version < '3.11'
+    # via ipython
+distlib==0.4.5
+    # via virtualenv
+exceptiongroup==1.3.2 ; python_full_version < '3.11'
+    # via
+    #   ipython
+    #   pytest
+executing==2.3.0
+    # via stack-data
+filelock==4.1.0 ; python_full_version < '3.11'
+    # via
+    #   python-discovery
+    #   tox
+    #   virtualenv
+filelock==4.7.0 ; python_full_version >= '3.11'
+    # via
+    #   python-discovery
+    #   tox
+    #   virtualenv
+flatland-rl==3.0.15
+    # via -r requirements/requirements.in
+fonttools==4.65.0 ; python_full_version < '3.11'
+    # via matplotlib
+fonttools==4.69.1 ; python_full_version >= '3.11'
+    # via matplotlib
+future==1.0.0
+    # via pyglet
+graphviz==0.21
+    # via flatland-rl
+gym==0.14.0
+    # via flatland-rl
+identify==2.6.20
+    # via pre-commit
+idna==3.22
+    # via requests
+imageio==2.38.0 ; python_full_version < '3.11'
+    # via flatland-rl
+imageio==2.38.2 ; python_full_version >= '3.11'
+    # via flatland-rl
+importlib-metadata==9.0.1 ; python_full_version < '3.11'
+    # via flatland-rl
+importlib-metadata==10.2.0 ; python_full_version >= '3.11'
+    # via flatland-rl
+importlib-resources==1.5.0
+    # via flatland-rl
+iniconfig==2.3.1
+    # via pytest
+ipycanvas==0.14.3
+    # via flatland-rl
+ipython==8.39.0 ; python_full_version < '3.11'
+    # via ipywidgets
+ipython==9.19.1 ; python_full_version >= '3.11'
+    # via ipywidgets
+ipython-pygments-lexers==1.2.0 ; python_full_version >= '3.11'
+    # via ipython
+ipywidgets==8.1.9
+    # via ipycanvas
+jedi==0.20.2
+    # via ipython
+jupyterlab-widgets==3.0.17
+    # via ipywidgets
+kiwisolver==1.5.1
+    # via matplotlib
+lazy-importer==0.1.0 ; python_full_version >= '3.11' and python_full_version < '3.15'
+    # via importlib-metadata
+lxml==6.2.1
+    # via svgutils
+matplotlib==3.10.9 ; python_full_version < '3.11'
+    # via flatland-rl
+matplotlib==3.11.2 ; python_full_version >= '3.11'
+    # via flatland-rl
+matplotlib-inline==0.2.2
+    # via ipython
+msgpack==1.2.4
+    # via
+    #   flatland-rl
+    #   msgpack-numpy
+msgpack-numpy==0.4.8
+    # via flatland-rl
+networkx==3.4.2 ; python_full_version < '3.11'
+    # via flatland-rl
+networkx==3.6.1 ; python_full_version == '3.11.*'
+    # via flatland-rl
+networkx==3.7 ; python_full_version >= '3.12'
+    # via flatland-rl
+ninja==1.13.2
+    # via -r requirements/requirements.in
+nodeenv==1.12.0
+    # via pre-commit
+numpy==1.26.4
+    # via
+    #   -r requirements/requirements.in
+    #   contourpy
+    #   flatland-rl
+    #   gym
+    #   imageio
+    #   ipycanvas
+    #   matplotlib
+    #   msgpack-numpy
+    #   pandas
+    #   scipy
+packaging==26.4
+    # via
+    #   matplotlib
+    #   pyproject-api
+    #   pytest
+    #   tox
+    #   virtualenv
+pandas==2.3.3
+    # via
+    #   -r requirements/requirements.in
+    #   flatland-rl
+parso==0.8.8
+    # via jedi
+pexpect==4.9.0 ; sys_platform != 'emscripten' and sys_platform != 'win32'
+    # via ipython
+pillow==12.3.0 ; python_full_version < '3.11'
+    # via
+    #   flatland-rl
+    #   imageio
+    #   ipycanvas
+    #   matplotlib
+pillow==13.0.0 ; python_full_version >= '3.11'
+    # via
+    #   flatland-rl
+    #   imageio
+    #   ipycanvas
+    #   matplotlib
+platformdirs==4.12.4 ; python_full_version < '3.11'
+    # via
+    #   tox
+    #   virtualenv
+platformdirs==4.16.0 ; python_full_version >= '3.11'
+    # via
+    #   tox
+    #   virtualenv
+pluggy==1.7.0
+    # via
+    #   pytest
+    #   pytest-cov
+    #   tox
+pre-commit==4.6.2 ; python_full_version < '3.11'
+    # via -r requirements/requirements.in
+pre-commit==4.7.0 ; python_full_version >= '3.11'
+    # via -r requirements/requirements.in
+prompt-toolkit==3.0.53
+    # via ipython
+psutil==7.2.2 ; python_full_version >= '3.11' and sys_platform != 'android' and sys_platform != 'cygwin' and sys_platform != 'emscripten'
+    # via ipython
+ptyprocess==0.7.0 ; sys_platform != 'emscripten' and sys_platform != 'win32'
+    # via pexpect
+pure-eval==0.2.4
+    # via stack-data
+pyarrow==25.0.1 ; python_full_version < '3.11'
+    # via flatland-rl
+pyarrow==26.0.1 ; python_full_version >= '3.11'
+    # via flatland-rl
+pybind11==3.1.0
+    # via -r requirements/requirements.in
+pyglet==1.3.2
+    # via gym
+pygments==2.21.0
+    # via
+    #   ipython
+    #   ipython-pygments-lexers
+    #   pytest
+pyparsing==3.3.4
+    # via matplotlib
+pyproject-api==1.11.4 ; python_full_version < '3.11'
+    # via tox
+pyproject-api==1.14.2 ; python_full_version >= '3.11'
+    # via tox
+pytest==9.2.0
+    # via
+    #   --override requirements/overrides.txt
+    #   -r requirements/requirements.in
+    #   flatland-rl
+    #   pytest-cov
+pytest-cov==7.1.0
+    # via -r requirements/requirements.in
+pytest-runner==6.0.1
+    # via flatland-rl
+python-dateutil==3.0.0 ; python_full_version < '3.11'
+    # via
+    #   matplotlib
+    #   pandas
+python-dateutil==4.0.0 ; python_full_version >= '3.11'
+    # via
+    #   matplotlib
+    #   pandas
+python-discovery==1.9.15
+    # via
+    #   tox
+    #   virtualenv
+python-gitlab==8.6.0 ; python_full_version < '3.11'
+    # via crowdai-api
+python-gitlab==9.0.1 ; python_full_version >= '3.11'
+    # via crowdai-api
+pytz==2026.6
+    # via pandas
+pyyaml==6.0.5
+    # via
+    #   -r requirements/requirements.in
+    #   pre-commit
+recordtype==1.4
+    # via flatland-rl
+redis==8.1.0 ; python_full_version < '3.11'
+    # via crowdai-api
+redis==8.2.1 ; python_full_version >= '3.11'
+    # via crowdai-api
+requests==2.34.2
+    # via
+    #   crowdai-api
+    #   python-gitlab
+    #   requests-toolbelt
+requests-toolbelt==1.0.0
+    # via python-gitlab
+ruff==0.17.8
+    # via -r requirements/requirements.in
+scipy==1.15.3 ; python_full_version < '3.11'
+    # via gym
+scipy==1.17.1 ; python_full_version >= '3.11'
+    # via gym
+six==1.17.0
+    # via
+    #   flatland-rl
+    #   gym
+    #   python-dateutil
+    #   recordtype
+stack-data==0.6.3
+    # via ipython
+svgutils==0.3.4
+    # via flatland-rl
+timeout-decorator==0.5.0
+    # via flatland-rl
+tomli==2.5.0 ; python_full_version < '3.11'
+    # via
+    #   coverage
+    #   pyproject-api
+    #   pytest
+    #   tox
+tomli-w==1.2.0
+    # via tox
+tox==4.65.0 ; python_full_version < '3.11'
+    # via flatland-rl
+tox==4.71.0 ; python_full_version >= '3.11'
+    # via flatland-rl
+traitlets==5.16.1
+    # via
+    #   ipython
+    #   ipywidgets
+    #   matplotlib-inline
+typing-extensions==4.16.0 ; python_full_version < '3.13'
+    # via
+    #   exceptiongroup
+    #   ipython
+    #   tox
+    #   virtualenv
+tzdata==2026.6
+    # via
+    #   pandas
+    #   python-dateutil
+urllib3==2.8.1
+    # via requests
+virtualenv==21.19.0
+    # via
+    #   pre-commit
+    #   tox
+wcwidth==0.9.6
+    # via prompt-toolkit
+widgetsnbextension==4.0.16
+    # via ipywidgets
+zipp==4.1.2
+    # via importlib-metadata
+
+# This project, installed in editable mode
+-e .
