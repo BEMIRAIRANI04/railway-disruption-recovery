@@ -1,0 +1,69 @@
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.eggs/
+dist/
+wheels/
+/.venv/
+/venv/
+/env/
+.python-version
+
+# Test, lint and type-check caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------------------
+# C++ / CMake
+# ---------------------------------------------------------------------------
+build/
+cmake-build-*/
+out/
+CMakeCache.txt
+CMakeFiles/
+compile_commands.json
+*.o
+*.obj
+*.so
+*.pyd
+*.dll
+*.dylib
+*.a
+*.lib
+*.exe
+
+# ---------------------------------------------------------------------------
+# Data, experiment outputs and models
+# ---------------------------------------------------------------------------
+data/*
+!data/README.md
+experiments/runs/
+outputs/
+results/
+logs/
+wandb/
+*.pkl
+*.pt
+*.ckpt
+*.npz
+
+# ---------------------------------------------------------------------------
+# Editors and operating systems
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

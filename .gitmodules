@@ -1,0 +1,16 @@
+[submodule "third_party/mapf_lns"]
+	path = third_party/mapf_lns
+	url = https://github.com/Jiaoyang-Li/MAPF-LNS.git
+[submodule "third_party/mapf_lns2"]
+	path = third_party/mapf_lns2
+	url = https://github.com/Jiaoyang-Li/MAPF-LNS2.git
+[submodule "third_party/flatland_2020_solution"]
+	path = third_party/flatland_2020_solution
+	url = https://github.com/Jiaoyang-Li/Flatland.git
+	branch = Flatland2020_solution
+	shallow = true
+[submodule "third_party/mapf_lns_unified"]
+	path = third_party/mapf_lns_unified
+	url = https://github.com/ChristinaTan0704/mapf-lns-unified.git
+	shallow = true
+	update = none

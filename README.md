@@ -38,46 +38,106 @@ The research question is:
 | **Controller** | A learned policy that, before each LNS iteration, selects the repair-group size and the replanning order, given the remaining budget and features of the current solution. |
 | **Evaluation** | Solution quality (for example total delay and number of trains reaching their destination) as a function of the time budget, compared against fixed and adaptive baselines. |
 
+## Architecture
+
+The project is **Python on top and C++ underneath**. Flatland, the controller, experiments and analysis are written in Python. The MAPF-LNS replanner stays in C++ for speed, and a thin pybind11 layer connects the two. This is the same pattern used by the winning solution to the NeurIPS 2020 Flatland Challenge.
+
+```
+ Flatland 3 (Python)  ──►  rail_recovery.env  ──►  rail_recovery.controller
+                                                      │  group size, order
+                                                      ▼
+                           rail_recovery.solver  ──►  _lns_core (C++, pybind11)  ──►  MAPF-LNS
+```
+
 ## Project status
 
-The repository is at an early stage. **No source code, data or results have been committed yet.** Every component described in this README is planned work unless it is marked otherwise.
+The repository is in **early development**. The project structure, tooling, CI and third-party dependencies are in place. The research components are not implemented yet: the modules in `src/rail_recovery/` contain only docstrings, and the C++ module in `cpp/` is a placeholder that proves the build works.
 
 ## Roadmap
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Flatland 3 environment setup and disruption scenario generator | Planned |
-| 2 | MAPF-LNS baseline replanner with configurable group size and ordering | Planned |
+| 0 | Repository structure, tooling, CI and pinned third-party code | Done |
+| 1 | Flatland 3 environment wrapper and disruption scenario generator | Planned |
+| 2 | MAPF-LNS bridge with configurable group size and ordering | Planned |
 | 3 | Baselines: fixed neighbourhood sizes and adaptive (bandit-style) selection | Planned |
 | 4 | Budget-conditioned learned controller and training pipeline | Planned |
 | 5 | Evaluation harness, experiment configs and benchmark results | Planned |
 | 6 | Documentation and final report | Planned |
 
-## Planned repository layout
-
-The structure below is the intended layout. It will be updated as code is added.
+## Repository layout
 
 ```
 railway-disruption-recovery/
-├── configs/          # Experiment and scenario configurations
+├── .github/                 # CI workflow, issue and pull request templates
+├── configs/                 # YAML scenario and experiment configurations
+├── cpp/                     # C++ core and pybind11 bindings (CMake)
+│   └── src/
+├── data/                    # Local data, ignored by git
+├── docs/                    # Design notes and results
+├── experiments/             # Experiment records and summaries
+├── notebooks/               # Exploration notebooks
+├── scripts/                 # Command-line entry points
 ├── src/
-│   ├── env/          # Flatland 3 wrappers and disruption injection
-│   ├── lns/          # MAPF-LNS replanner
-│   ├── controller/   # Budget-conditioned learned controller
-│   └── baselines/    # Fixed and adaptive baseline policies
-├── scripts/          # Training, evaluation and plotting entry points
-├── tests/            # Unit and integration tests
-├── third_party/      # External code as git submodules (see third_party/README.md)
-└── docs/             # Design notes and results
+│   └── rail_recovery/       # Python package
+│       ├── env/             # Flatland 3 wrappers and disruption scenarios
+│       ├── solver/          # Bridge to the C++ MAPF-LNS core
+│       ├── controller/      # Budget-conditioned learned controller
+│       ├── baselines/       # Fixed and adaptive baseline policies
+│       └── evaluation/      # Metrics and experiment runners
+├── tests/                   # Test suite
+├── third_party/             # Pinned git submodules (MAPF-LNS, MAPF-LNS2, ...)
+├── CHANGELOG.md
+├── CITATION.cff
+├── CONTRIBUTING.md
+├── LICENSE
+├── pyproject.toml
+└── THIRD_PARTY_NOTICES.md
 ```
 
 ## Getting started
 
-Installation and usage instructions will be added once the first runnable component is committed. The project will target Python 3 and the `flatland-rl` package.
+### Requirements
+
+- Python 3.10 or 3.11
+- Git
+- For the C++ core: CMake 3.20 or newer and a C++17 compiler
+
+### Installation
+
+```bash
+git clone --recurse-submodules https://github.com/bemiraiB/railway-disruption-recovery.git
+cd railway-disruption-recovery
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e ".[sim]"            # package + Flatland 3
+pip install -e ".[dev]"            # pytest, Ruff, pre-commit
+pre-commit install
+```
+
+Install the two extras in separate commands. `flatland-rl` 3.0.15 declares an outdated `pytest<5` requirement, so a single combined install fails to resolve. Installing them in order works, and pip prints a warning you can ignore.
+
+### Run the checks
+
+```bash
+ruff check .
+ruff format --check .
+pytest
+```
+
+### Build the C++ core
+
+```bash
+pip install -e ".[bindings]"
+cmake -S cpp -B build -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
+cmake --build build --config Release
+```
+
+See [`cpp/README.md`](cpp/README.md) for details.
 
 ## Contributing
 
-This is a final-year research project maintained by the project team. Issues and suggestions are welcome through GitHub Issues.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the development workflow, coding conventions and how to add third-party code.
 
 ## License and acknowledgements
 
@@ -85,7 +145,7 @@ This is a final-year research project maintained by the project team. Issues and
 
 The code written for this project is released under the [MIT License](LICENSE).
 
-This project builds on third-party software that keeps its own license. In particular, **MAPF-LNS and MAPF-LNS2 are released under the USC Research License, which allows educational, research and non-profit use only.** They will be included as unmodified git submodules under [`third_party/`](third_party/README.md), so their original license and copyright notice stay intact. Any use of this project together with those components is limited to non-commercial purposes.
+This project builds on third-party software that keeps its own license. In particular, **MAPF-LNS and MAPF-LNS2 are released under the USC Research License, which allows educational, research and non-profit use only.** They are included as unmodified git submodules, pinned to a commit, under [`third_party/`](third_party/README.md), so their original license and copyright notice stay intact. Any use of this project together with those components is limited to non-commercial purposes.
 
 See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for every third-party component, its license and how it is used.
 

@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install "ruff==0.17.8"
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install package with the Flatland simulator
+        run: pip install -e ".[sim]"
+      - name: Install development tools
+        # Installed separately: flatland-rl 3.0.15 pins pytest<5.
+        run: pip install -e ".[dev]"
+      - run: pytest --cov --cov-report=term-missing
+
+  cpp:
+    name: C++ bindings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install "pybind11>=3.0" "cmake>=3.20" ninja
+      - name: Configure
+        run: cmake -S cpp -B build -G Ninja -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
+      - name: Build
+        run: cmake --build build
+      - name: Import compiled module
+        run: PYTHONPATH=build python -c "import _lns_core; print(_lns_core.version())"

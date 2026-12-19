@@ -1,0 +1,65 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below, and also cite the original works it builds on."
+title: "Railway Disruption Recovery: Budget-Conditioned Search Control for MAPF-LNS"
+type: software
+authors:
+  - name: "The Railway Disruption Recovery Authors"
+repository-code: "https://github.com/bemiraiB/railway-disruption-recovery"
+license: MIT
+version: 0.1.0
+keywords:
+  - multi-agent path finding
+  - large neighbourhood search
+  - railway scheduling
+  - flatland
+references:
+  - type: conference-paper
+    title: "Anytime Multi-Agent Path Finding via Large Neighborhood Search"
+    authors:
+      - family-names: Li
+        given-names: Jiaoyang
+      - family-names: Chen
+        given-names: Zhe
+      - family-names: Harabor
+        given-names: Daniel
+      - family-names: Stuckey
+        given-names: Peter J.
+      - family-names: Koenig
+        given-names: Sven
+    collection-title: "Proceedings of the International Joint Conference on Artificial Intelligence (IJCAI)"
+    year: 2021
+  - type: conference-paper
+    title: "MAPF-LNS2: Fast Repairing for Multi-Agent Path Finding via Large Neighborhood Search"
+    authors:
+      - family-names: Li
+        given-names: Jiaoyang
+      - family-names: Chen
+        given-names: Zhe
+      - family-names: Harabor
+        given-names: Daniel
+      - family-names: Stuckey
+        given-names: Peter J.
+      - family-names: Koenig
+        given-names: Sven
+    collection-title: "Proceedings of the AAAI Conference on Artificial Intelligence"
+    year: 2022
+  - type: conference-paper
+    title: "Benchmarking Large Neighborhood Search for Multi-Agent Path Finding"
+    authors:
+      - family-names: Tan
+        given-names: Jiaqi
+      - family-names: Luo
+        given-names: Yudong
+      - family-names: Li
+        given-names: Jiaoyang
+      - family-names: Ma
+        given-names: Hang
+    collection-title: "Proceedings of the International Symposium on Combinatorial Search (SoCS)"
+    year: 2025
+  - type: article
+    title: "Flatland-RL: Multi-Agent Reinforcement Learning on Trains"
+    authors:
+      - family-names: Mohanty
+        given-names: Sharada
+    journal: "arXiv preprint arXiv:2012.05893"
+    year: 2020
