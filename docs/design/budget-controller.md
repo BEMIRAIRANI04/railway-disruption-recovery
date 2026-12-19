@@ -1,299 +1,259 @@
 # Budget-conditioned search controller
 
 *   **Author:** Sanjit
-*   **Status:** In Review (Goldfish protocol, see [reviews](reviews/README.md))
-*   **Date:** 2026-12-19
+*   **Status:** Approved for staged implementation after Goldfish review ([reviews](reviews/README.md))
+*   **Date:** 2026-12-19 (revision 2)
 *   **Implementation plan:** [budget-controller-implementation.md](budget-controller-implementation.md)
 
 --------------------------------------------------------------------------------
 
 ## Overview
 
-When a train breaks down, the repair tool first builds a safe plan in which trains wait their
-turn (delay propagation), then improves it with MAPF-LNS: it repeatedly picks a *repair group*
-of trains, replans them one by one in a *replanning order*, and keeps the new plan if total
-delay does not grow. The dispatcher gives the tool a fixed amount of computation time, the
-*budget*.
+When a train breaks down, the repair tool first builds a safe plan by **delay propagation**:
+every train keeps its route and the order in which trains pass each cell, so trains simply wait
+their turn. It then improves the plan with **MAPF-LNS** (large neighbourhood search for
+multi-agent path finding). Each **iteration** picks a **repair group** (also called the
+*neighbourhood*) of *g* trains, removes their plans, replans them one at a time in a
+**replanning order** with space-time A*, and keeps the new plans if total delay did not grow.
+The group comes from the `delay_based` rule: a delayed **seed train** is drawn with probability
+proportional to its delay, and trains whose plans use cells on its shortest route fill the
+rest. The dispatcher gives the tool a fixed computation time, the **budget** *B*.
 
-Today the group size and the order are fixed by hand for the whole run. This document designs
-a **controller** that chooses the group size and the order during the run, using how much of
-the budget is left and how the search is going. The controller is trained offline from
-simulated rollouts and runs online as a small neural network evaluated in pure NumPy.
+Today *g* and the order are fixed for the whole run. This document designs a **controller** that
+chooses them during the run from how much budget is left and how the search is going. It is
+trained offline from simulated rollouts and runs as a small model evaluated in NumPy.
+
+**Glossary.** *Train-step*: one train delayed by one simulation step; delay is summed in
+train-steps. *Active train*: not yet at its target when replanning starts. *Free-flow arrival*:
+earliest arrival of a train alone on the network. *Attempted iteration*: one remove-and-replan
+round. *Failed*: some train in the group found no path within the A* expansion limit, so the
+round was undone. *Accepted*: the round succeeded and total delay did not grow. Scenarios come
+from [Flatland 3](https://flatland.aicrowd.com/), an open-source railway simulator, as described
+in the [test bench](../explanation/test-bench.md).
 
 ## The Problem
 
-The 50-scenario baseline (40 trains, one breakdown, initial delay 872 train-steps on average)
-shows that no fixed setting is best at every budget:
+The development sweep (`configs/sweeps/baseline.yaml`: 50 scenarios, 40 trains on a 40 × 40
+map, one breakdown, `delay_based` groups, random order, initial delay 872 train-steps on
+average) shows that the best fixed size depends on the budget:
 
-| Budget | Best fixed group size | Mean delay | Group size 32 |
-|---|---|---|---|
-| 1 s | 8 | 329 | 440 |
-| 5 s | 16 | 308 | 380 |
-| 60 s | 16 | 264 | 321 |
+| Budget | Best fixed size (mean delay) | Runner-up | SD of paired diff. 8 vs 16 | Hindsight oracle gain |
+|---|---|---|---|---|
+| 1 s | 8 (328.6) | 4 (358.5) | 102 | 7.3 % |
+| 5 s | 16 (308.1) | 8 (310.3) | 70 | 9.2 % |
+| 10 s | 16 (289.5) | 8 (295.7) | 62 | 6.8 % |
+| 30 s | 16 (271.4) | 8 (281.1) | 37 | 3.4 % |
+| 60 s | 16 (264.3) | 8 (277.9) | 32 | 2.3 % |
 
-Small groups improve fast but stall (size 2 levels off at about 338); large groups are slow at
-first but keep improving. The best choice therefore depends on the time left, and it may change
-*during* one run: small groups early, larger groups later, or the reverse when the budget is
-nearly spent. Existing adaptive methods do not use the budget:
+The *hindsight oracle* picks the best of the five sizes for each scenario after the fact. Its
+gain over the best fixed size is an optimistic single-seed bound on what choosing one setting
+per run can achieve. Headroom is real at short budgets and small at 30–60 s, and per-scenario
+noise is large, so the evaluation must use paired, multi-seed comparisons.
 
-*   **BALANCE** (Phan, Huang, Dilkina and Koenig, AAAI 2024) adapts the destroy heuristic and
-    the group size online with a two-level bandit, but its reward ignores how much time is
-    left.
-*   **TACKLE** (Phan, Chan and Koenig, AAAI 2026) learns which delayed train seeds the
-    neighbourhood; it does not control the group size or the order.
-*   **DR-ALNS** (Reijnen, Zhang, Lau and Bukhsh, ICAPS 2024) controls a generic ALNS with deep
-    reinforcement learning and a search-progress feature, but on routing problems with an
-    iteration budget and an online-trained agent.
-*   **Tan, Luo, Li and Ma** (SoCS 2025) re-evaluate MAPF-LNS and name learned control of the
-    group size and replanning order as an open direction.
+The anytime curves cross (small groups drop fast then stall; large groups start slowly and
+keep improving), which suggests that *switching during a run* may beat any single setting.
+Whether it does is tested at Gate 2 below before the full pipeline is built.
 
-The proposed solution is a controller that maps (remaining budget, search state) to a
-(group size, order) action at fixed decision points, trained to imitate a one-step-lookahead
-*rollout* teacher.
+**Prior work and the gap.** BALANCE (Phan et al., AAAI 2024) adapts the destroy heuristic and
+group size online with a two-level bandit, with no notion of remaining time. ADDRESS (Phan et
+al., AAAI 2025) and TACKLE (Phan, Chan and Koenig, AAAI 2026) learn which delayed train seeds
+the neighbourhood, not the size or order. Huang et al. (AAAI 2022) use imitation learning to
+rank candidate neighbourhoods for MAPF-LNS. DR-ALNS (Reijnen et al., ICAPS 2024) trains a PPO
+policy offline that controls a generic ALNS online, including destroy severity and a
+search-progress feature, on routing problems with iteration budgets. Dynamic algorithm
+configuration (Biedenkapp et al., ECAI 2020) and anytime metareasoning (Hansen and Zilberstein,
+2001) frame per-step control and the value of remaining time in general. Tan et al. (SoCS 2025)
+list optimising "replan order and neighborhood size" with learning as an open direction for
+MAPF-LNS. **The gap this project fills is wall-clock-budget-conditioned control of group size
+(and, if it matters, order) for MAPF-LNS, applied to railway disruption repair.**
 
 ## Goals
 
-1.  **G1 – Gain over the best fixed setting.** On 50 held-out scenarios, the learned controller
-    has a lower mean final delay than the best fixed setting *chosen per budget on the training
-    scenarios*, by at least 3 % at three or more of the five budgets {1, 5, 10, 30, 60} s, with
-    a paired Wilcoxon test p < 0.05 after Holm correction, and is never more than 1 % worse.
-2.  **G2 – Honest comparison.** Report the same table for the BALANCE-style bandit, the
-    per-scenario best fixed setting in hindsight (oracle), and the rollout teacher on a subset.
-3.  **G3 – Cheap to run.** Controller time (features plus model) is under 1 % of the budget at
-    1 s, measured and reported.
-4.  **G4 – Reproducible.** Every number comes from a config file, a seed range and a git commit
-    recorded next to the results; the model file carries a model card with its training data
-    hash.
-5.  **G5 – Clean engineering.** Layered code (core / adapters / experiments), no source file
-    over 300 lines, ruff and mypy clean, every module documented, MkDocs site built in CI.
+1.  **G1 – Primary endpoint (pre-registered).** On 50 held-out scenarios × 3 solver seeds, the
+    mean per-scenario relative gain of the learned controller over the *best fixed setting per
+    budget* (chosen on training scenarios), pooled over budgets {1, 5, 10} s, has a one-sided
+    bootstrap 95 % lower bound above 0.
+2.  **G2 – Secondary.** Per budget {1, 5, 10, 30, 60} s: mean relative gain with bootstrap 95 %
+    interval and Wilcoxon signed-rank p-values (Holm-corrected) against the best fixed setting,
+    the best open-loop schedule and the bandit. Non-inferiority at 30 and 60 s: the upper 95 %
+    bound of relative loss against best fixed is at most 1 %.
+3.  **G3 – Attribution.** The learned controller is only claimed useful beyond budget awareness
+    if it also beats the **best open-loop schedule** (same epochs, no state feedback).
+4.  **G4 – Cheap to run.** Controller time under 1 % of the budget at 1 s, measured.
+5.  **G5 – Reproducible.** Configs, seeds, git commit, label-file hash and model hash are
+    recorded next to every result.
+6.  **G6 – Clean engineering.** Layered code, files under 300 lines, ruff and mypy clean,
+    every file documented, MkDocs site built in CI.
 
 ## Non-Goals
 
-*   Choosing *which* trains form the group (the seed train). The existing `delay_based`
-    neighbourhood stays; TACKLE-style seed learning is future work.
-*   Online reinforcement learning during deployment. The model is frozen after training.
-*   Several breakdowns per scenario, other train speeds, or maps larger than the 40 × 40,
-    40-train family. Transfer to larger maps is reported only if time allows.
-*   GPU training. Everything runs on one CPU machine.
-*   Changing the single-train A* or delay propagation.
-
-## Open Questions
-
-*   **Wall-clock noise in rollout labels.** Rollouts run in parallel workers, so timing varies.
-    Mitigation: at most 12 workers on a 22-thread machine, common random numbers, and a
-    repeat-measurement check on 5 % of states (two rollouts of the same action; report the
-    spread). If the spread exceeds the gap between the best two actions on most states, labels
-    move to an iteration-based clock (see Alternative C).
-*   **Action screening outcome.** Which of the 20 candidate actions survive screening (see
-    Technical Plan, step 3) is decided by data, not in advance.
-*   **Budget 60 s is not in training.** Results at 60 s test extrapolation in budget. If the
-    controller fails there, the fallback rule (below) is the mitigation.
+*   Choosing which trains form the group (seed learning, as in TACKLE).
+*   Online learning in deployment; the model is frozen after training.
+*   Transfer to other hardware. Budgets are wall-clock seconds on the training machine; results
+    hold for that machine (see Risks).
+*   Several breakdowns per scenario, other train speeds, larger maps; GPU training.
+*   Changing single-train A* or delay propagation.
 
 ## Critical User Journeys (CUJs)
 
 ### CUJ 1: Repair a disruption within a budget
 
-*   **Given**: a trained model file in `models/controller-v1/` and a scenario config.
+*   **Given**: a trained model in `models/controller-v1/` and a scenario config.
 *   **When**: the researcher runs `rail-recovery-evaluate --config configs/evaluation/test.yaml`.
-*   **Then**: each scenario is solved once per budget by every method, the results table and
-    figure are written to `results/<name>/`, and `run_info.json` records the git commit, configs
-    and model hash.
+*   **Then**: each scenario, seed and budget is solved by every method; `results.csv`,
+    `table.md`, `figure.png` and `run_info.json` (commit, configs, model hash) are written.
 
 ### CUJ 2: Rebuild the controller from scratch
 
 *   **Given**: a clean checkout and the pinned environment.
-*   **When**: the researcher runs, in order, the training sweep, action screening, label
-    generation and training commands from the how-to guides.
-*   **Then**: a new model file and model card are produced; re-running with the same seeds
-    gives the same labels up to timing noise and the same model given the same labels.
+*   **When**: the researcher runs the gate, sweep, label and training commands from the how-to
+    guides.
+*   **Then**: stored label files and a model card are produced; training from the same stored
+    labels gives the same model.
 
 ### CUJ 3: Fall back safely
 
-*   **Given**: a search state whose features lie outside the range seen in training (for
-    example a 60 s budget or an unusual delay pattern).
+*   **Given**: a budget outside the trained budget range [1 s, 10 s], or a feature outside its
+    training range by more than 25 % of that range, or a model whose feature schema differs.
 *   **When**: the controller is asked for an action.
-*   **Then**: it returns the best fixed action for that budget and counts the fallback, which
-    is reported with the results.
+*   **Then**: it returns the best fixed action for the actual budget from the training sweep's
+    budget table ({1, 5, 10, 30, 60} s, nearest on a log scale) and counts the fallback.
 
 ## Technical Plan (Architecture)
 
-### Decision points
+### Clock and decision points
 
-A run with budget *B* is split into *K* = 8 equal **decision epochs**. At the start of each
-epoch the controller reads an observation and returns an action; the C++ session then runs LNS
-with that action until the epoch's time is used. The final epoch absorbs any controller
-overhead. Eight epochs give the controller room to change its mind while keeping label
-generation affordable (see [ADR-0004](../adr/0004-decision-epochs.md)).
+The budget clock starts **before** delay propagation, so the safe plan's build time counts.
+The run is split into *K* = 8 decision epochs with **absolute** boundaries at *e·B/K*. At each
+boundary the controller reads an observation and returns an action; the `LnsSession` (the
+step-wise C++ solver, see Layered architecture) then runs LNS with that action until the next
+boundary. Each method is scored by the **incumbent at time ≤ B** read from the improvement
+log, so an iteration that overruns the deadline never counts ([ADR-0004](../adr/0004-decision-epochs.md)).
 
 ### Action space
 
-Candidate actions are group size {2, 4, 8, 16, 32} × order {random, most-delayed-first,
-shortest-route-first, longest-route-first} = 20 actions. *Longest-route-first* is new: it
-replans the trains with the longest free-flow travel time first. The neighbourhood stays
-`delay_based`. Screening keeps at most 12 actions.
+Group size {2, 4, 8, 16, 32} with random order (5 actions). Order joins the action space only if
+the order check at Gate 1 shows a spread across orders larger than the noise floor; the
+candidates are random, most-delayed-first, shortest-route-first (shortest free-flow travel time
+first) and longest-route-first (its mirror). `agent_id` is a debugging order and is excluded.
 
 ### Observation features
 
-All features are computed from the session in O(number of trains):
-
-| # | Feature | Why it matters |
+| # | Feature | First-epoch value |
 |---|---|---|
-| 1 | fraction of budget left | where we are in the run |
-| 2 | log10 seconds left | the baseline shows absolute time drives the best size |
-| 3 | log10 total budget | separates "early in a short run" from "early in a long run" |
-| 4 | current delay / initial delay | progress so far |
-| 5 | log(1 + current delay) | scale of what is left to fix |
-| 6 | share of active trains that are delayed | how spread out the delay is |
-| 7 | largest single-train delay / total delay | how concentrated the delay is |
-| 8 | relative delay drop in the last epoch | recent improvement rate |
-| 9 | accepted / attempted iterations in the last epoch | how often repairs succeed |
-| 10 | failed / attempted iterations in the last epoch | how often the search gets stuck |
-| 11 | log10 iterations per second in the last epoch | machine speed and group cost |
-| 12 | log2 of the last group size | what was just tried |
-| 13 | epochs since the last improvement | stagnation |
-| 14 | log2 number of active trains | instance size |
-| 15 | is-first-epoch flag | features 8 to 13 have no history yet |
+| 1 | fraction of budget left | 1 − setup time / *B* |
+| 2 | log10 total budget | – |
+| 3 | current delay / initial delay | 1 |
+| 4 | log(1 + current delay) | – |
+| 5 | share of active trains that are delayed | – |
+| 6 | largest single-train delay / total delay | – |
+| 7 | relative delay drop in the last epoch | 0 |
+| 8 | accepted / attempted iterations in the last epoch | 0 |
+| 9 | failed / attempted iterations in the last epoch | 0 |
+| 10 | log10(1 + attempted iterations in the last epoch) | 0 |
+| 11 | log2 of the last group size | log2 of the base action's size |
+| 12 | epochs since the last improvement | 0 |
 
-### Training method: imitation of a rollout teacher
+Logs use `max(x, 1e-3)`. Features 10 and 11 make the policy machine-specific (see Risks).
 
-1.  **Splits.** Training scenarios use seeds 2000–2059, test scenarios 3000–3049. The existing
-    1000–1049 sweep is the development set used to design this document and is never used to
-    report results.
-2.  **Training sweep.** Run all 20 actions as fixed settings on the training scenarios. This
-    gives the *best fixed setting per budget* (baseline and rollout base policy).
-3.  **Screening.** On 10 training scenarios at budgets {1, 5, 10} s, compute rollout costs for
-    all 20 actions. Keep an action if it is among the three best at 5 % or more of the states;
-    cap the set at 12 by that frequency.
-4.  **Labels.** For each training scenario and each budget in {1, 5, 10, 30} s, walk through the
-    8 epochs. At epoch *e* clone the session; for every kept action *a*, run *a* for one epoch
-    and then the base policy (best fixed setting for budget *B*) until the budget ends. The
-    final delay is the cost *c(a)*. All actions at one state share the continuation seed
-    (common random numbers). The next state is the clone of the teacher's choice
-    (argmin *c*) with probability 0.7, or of a uniformly random action with probability 0.3,
-    so the data covers states a good policy reaches and nearby states. Rollout policies of
-    this kind are guaranteed in expectation to do no worse than their base policy
-    (Bertsekas 2019), which is why the teacher is worth imitating.
-5.  **Targets.** Regret *r(a) = (c(a) − min c) / max(1, current delay)*.
-6.  **Model.** A multi-output MLP (15 inputs, two hidden layers of 64 ReLU units, one output
-    per action) predicts *r(a)*; the controller picks the argmin. A linear model is the
-    simpler candidate. Model selection uses 5-fold cross-validation grouped by scenario and
-    scores **offline policy regret**: the mean true regret of the action the model picks.
-    Trained with scikit-learn; weights are exported to an `.npz` file and evaluated in NumPy,
-    so running the controller needs no scikit-learn.
-7.  **Guardrail.** If any feature lies outside the training range widened by 25 %, or the model
-    file's feature schema does not match the code, the controller uses the best fixed action
-    for the nearest training budget and records a fallback.
+### Training method (details in [ADR-0005](../adr/0005-rollout-labels.md))
 
-### Baselines and evaluation
+1.  **Splits.** Development seeds 1000–1049 (design and gates only), training 2000–2059, test
+    3000–3049.
+2.  **Training sweep.** All candidate actions as fixed settings on training scenarios give the
+    budget table and the **base policy** (best fixed action per budget).
+3.  **Labels.** For budgets {1, 5, 10} s, walk the 8 epochs of each training scenario. At each
+    state, clone the session and, for every action *a*, run *a* for one epoch and then the base
+    policy to the deadline, with *M* = 3 continuation seeds; *c(a)* is the mean incumbent at *B*.
+    The next state follows the teacher's action (lowest mean cost; ties within one standard
+    error go to the base action) with probability 0.7, otherwise a random action.
+4.  **Targets.** Regret *r(a) = (c(a) − min c) / c(base)*, the loss relative to the base
+    policy's own outcome, which matches the relative-gain endpoint.
+5.  **Model.** A linear model is the default; an MLP (two hidden layers of 32) replaces it only
+    if it lowers grouped 5-fold cross-validated *offline policy regret* (mean true regret of the
+    chosen action) by 10 % or more. Trained with scikit-learn, exported to `.npz`, evaluated in
+    NumPy ([ADR-0006](../adr/0006-model-and-inference.md)).
+6.  **One DAgger round.** Relabel states visited by the first learned controller on 20 training
+    scenarios at {1, 5} s, retrain on the union, and report offline regret on teacher-visited and
+    learner-visited states separately.
+
+A rollout teacher with exact cost estimates does no worse than its base policy (Bertsekas
+2019). Our estimates are noisy and the learner only approximates the teacher, so any gain is
+shown empirically (Gate 2 and G1), not assumed.
+
+### Stage gates (run on development scenarios)
+
+| Gate | Check | Go criterion |
+|---|---|---|
+| 0 | Noise floor: g8 and g16, 3 seeds, 20 scenarios | per-scenario seed SD recorded; sets *M* and test seeds |
+| 1 | Session parity and order check (4 orders × g8, g16) | session reproduces `solve`; order kept only if its spread beats the noise floor |
+| 2 | Teacher vs best fixed vs open-loop schedule, 15 scenarios, {1, 5, 10} s | teacher beats the schedule by more than the noise floor at ≥ 1 budget; else stop at the schedule result |
+
+### Baselines ([ADR-0007](../adr/0007-evaluation-protocol.md))
+
+All methods run through the same episode loop, once per budget and seed, with the same workers.
 
 | Method | Description |
 |---|---|
-| Best fixed per budget | the 20-action sweep winner on training scenarios, per budget |
-| BALANCE-style bandit | Thompson sampling, level 1 over orders, level 2 over sizes, reward = relative delay drop per second, decision every epoch of 1/32 of the budget |
-| Oracle (hindsight) | best fixed action for each test scenario and budget, read from the test sweep |
-| Rollout teacher | the label-generating policy, on 10 test scenarios at {1, 5, 10} s |
-| Learned controller | this design |
+| Best fixed per budget | budget-table action for the whole run |
+| Best open-loop schedule | one action per epoch, fitted per budget on training scenarios by coordinate descent |
+| Epoch-level Thompson bandit (BALANCE-inspired) | same action set; decision interval in {16, 32, 64} epochs and priors tuned on training scenarios; a warm-started variant uses sweep priors |
+| Hindsight oracle | best fixed action per test scenario and budget (single-seed, optimistic) |
+| Rollout teacher | label policy on 10 test scenarios at {1, 5, 10} s |
 
-Each method runs once per scenario and budget on the 50 test scenarios (fixed settings use
-one 60 s run read at every budget, as now). Reported per budget: mean and median final delay,
-gain over best fixed with a bootstrap 95 % interval, paired Wilcoxon p-value with Holm
-correction, mean anytime curve, fallback count, and controller overhead.
+### Compute (6 workers pinned to the 6 performance cores, 5 actions)
 
-### Compute budget (CPU only, 12 workers)
-
-| Stage | CPU-hours | Wall time |
+| Stage | CPU-h | Wall time |
 |---|---|---|
-| Training sweep (20 actions × 60 scenarios × 60 s) | 20 | 1.7 h |
-| Screening (10 scenarios, 20 actions, budgets 1–10 s) | 4 | 0.3 h |
-| Labels (60 scenarios, ≤ 12 actions, budgets 1–30 s) | 41 | 3.4 h |
-| Test evaluation (sweep, bandit, learned, teacher subset) | 22 | 1.9 h |
-| **Total** | **≈ 87** | **≈ 7.3 h** |
+| Gates 0–2 | 6 | 1 h |
+| Training sweep (5 actions × 60 scenarios × 60 s) | 5 | 0.8 h |
+| Labels + DAgger (*M* = 3) | 21 | 3.5 h |
+| Test evaluation (4 per-budget methods + oracle grid + teacher, 3 seeds) | 33 | 5.5 h |
+| **Total** | **≈ 65** | **≈ 11 h** |
 
-### Layered architecture
+Label cost per state-walk is Σₑ (K − e)/K · B = 4.5 *B* per action and seed. Workers are pinned
+because the CPU mixes fast and slow cores; slow-core timing would leak into labels.
 
-The code follows ports and adapters ([ADR-0002](../adr/0002-layered-architecture.md)):
-`core/` holds pure logic (domain types, actions, features, policies, the episode loop, model
-inference) and defines a `SearchSession` protocol; `adapters/` implements that protocol on the
-C++ LNS session and wraps Flatland; `experiments/` wires them into sweeps, label generation,
-training and evaluation. `core/` never imports Flatland or the compiled module, so it is unit
-tested with a fake session.
+### Layered architecture ([ADR-0002](../adr/0002-layered-architecture.md), [ADR-0003](../adr/0003-stepwise-lns-session.md))
 
-```text
- experiments/  (CLI, sweeps, labels, training, evaluation)
-      │ uses                     │ uses
-      ▼                          ▼
- core/ (policies, features, episode loop, SearchSession port)
-      ▲ implements
- adapters/ (lns: C++ LnsSession via pybind11, flatland: scenarios + plan execution)
-```
-
-The C++ side gains an `LnsSession` class: initialise once, `run(segment)` for a given action
-and time or iteration limit, copy (clone) cheaply for rollouts, and report per-train delays.
-The existing one-shot `RepairSolver::solve` becomes a thin loop over the session, so the
-baseline sweep and its tests keep working ([ADR-0003](../adr/0003-stepwise-lns-session.md)).
+`core/` holds pure logic and the `SearchSession` port; `adapters/` implements it on the C++
+`LnsSession` and wraps Flatland; `experiments/` wires sweeps, gates, labels, training and
+evaluation. `LnsSession` copies paths, reservations, delays, horizon, random state and clock on
+clone and shares the immutable rail graph; clone time is excluded from rollout clocks. The
+existing `RepairSolver::solve` becomes a loop over the session. See the
+[C4 diagrams](../explanation/architecture.md).
 
 ## Alternatives Considered
 
-### Alternative A: Online bandit only (BALANCE-style)
+*   **Online bandit only.** No training, but ignores remaining time. Kept as a baseline.
+*   **Deep RL (PPO, as in DR-ALNS).** Optimises whole runs, but needs far more episodes than
+    the CPU budget and has a sparse, noisy reward. Rollout imitation reuses the base policy
+    and has a known cost.
+*   **Iteration clock for labels.** Deterministic, but the dispatcher's unit is seconds. A
+    calibrated virtual clock (each iteration charged the measured mean time for its group size)
+    is the fallback if Gate 0 noise is too high.
+*   **Per-iteration decisions.** Finest control, but labels per iteration are unaffordable.
+*   **One fixed setting per budget** and **open-loop schedule.** Both are baselines; the
+    schedule separates budget awareness from state feedback.
+*   **Tabular or tree policy over (budget, epoch, progress bucket).** Simple, but its cells
+    split the 1,440 labelled states thinly; the linear model shares strength across them.
 
-*   **Pros**: no training; adapts per scenario.
-*   **Cons**: ignores the remaining budget; spends part of every short run exploring.
-*   **Reason for Rejection**: kept as a baseline, not as the method, because budget awareness is
-    the research question.
+## Risks
 
-### Alternative B: Deep reinforcement learning (PPO, as in DR-ALNS)
-
-*   **Pros**: optimises the whole run, not one step ahead.
-*   **Cons**: needs far more episodes than the CPU budget allows; reward is sparse and noisy;
-    harder to debug.
-*   **Reason for Rejection**: rollout imitation gives a policy-improvement guarantee over the
-    base policy at a known cost. A DAgger round with the learned policy as the new base is
-    listed as future work.
-
-### Alternative C: Iteration-based clock for labels
-
-*   **Pros**: labels are deterministic and immune to timing noise.
-*   **Cons**: iterations of different group sizes cost different time, so the budget the
-    dispatcher sets (seconds) no longer matches what the controller learns.
-*   **Reason for Rejection**: kept as the fallback if the noise check in Open Questions fails.
-
-### Alternative D: Per-iteration decisions
-
-*   **Pros**: finest control.
-*   **Cons**: rollout labels per iteration are unaffordable; a Python call every 0.6 ms
-    iteration costs 5–10 % of the budget.
-*   **Reason for Rejection**: epochs keep overhead below 1 %. The session API still allows any
-    epoch length, so this can be revisited.
-
-### Alternative E: Pick one fixed setting per run from the budget
-
-*   **Pros**: trivial; one lookup.
-*   **Cons**: cannot change size during a run, which the anytime curves suggest helps.
-*   **Reason for Rejection**: this is exactly the "best fixed per budget" baseline to beat.
-
---------------------------------------------------------------------------------
-
-## Non-Functional Requirements
-
-*   **Performance**: controller call under 50 µs; under 1 % of the budget at 1 s.
-*   **Reproducibility**: seeds, configs, git commit and model hash in every results folder.
-*   **Rollback**: the fixed policy path is unchanged; the controller is opt-in per config.
+| Risk | Detection | Mitigation |
+|---|---|---|
+| Too little headroom | Gate 2 | Report the schedule/budget-table result as the finding |
+| Timing noise in labels | Gate 0; label-flip rate on 10 % of states with 4 repeats | Virtual clock if flip rate > 20 % |
+| Hardware dependence | Non-goal | Pinned cores; record CPU in `run_info.json` |
+| Distribution shift | Learner-visited vs teacher-visited regret | DAgger round |
+| Model/schema drift | Schema check on load | Fallback and a load error in tests |
 
 --------------------------------------------------------------------------------
 
 ### Additional Resources
 
-*   [Test bench](../explanation/test-bench.md), [architecture (C4)](../explanation/architecture.md),
-    [ADRs](../adr/README.md).
-*   Phan et al., AAAI 2024 (BALANCE), doi:10.1609/aaai.v38i16.29701.
-*   Phan, Chan and Koenig, AAAI 2026 (TACKLE), doi:10.1609/aaai.v40i35.40207.
-*   Reijnen et al., ICAPS 2024 (DR-ALNS), doi:10.1609/icaps.v34i1.31507.
-*   Tan et al., SoCS 2025, doi:10.1609/socs.v18i1.35996.
-*   D. Bertsekas, *Reinforcement Learning and Optimal Control*, 2019 (rollout).
-*   S. Ross, G. Gordon and D. Bagnell, *DAgger*, AISTATS 2011.
-
-### Future Improvements
-
-*   **DAgger round**: relabel states visited by the learned controller with it as the base.
-*   **Seed-train learning**: combine with TACKLE-style seed choice.
-*   **Transfer**: larger maps and more trains without retraining.
+*   Phan et al., AAAI 2024, doi:10.1609/aaai.v38i16.29701 · Phan et al., AAAI 2025 (ADDRESS) ·
+    Phan, Chan and Koenig, AAAI 2026, doi:10.1609/aaai.v40i35.40207 · Reijnen et al., ICAPS
+    2024, doi:10.1609/icaps.v34i1.31507 · Tan et al., SoCS 2025, doi:10.1609/socs.v18i1.35996 ·
+    Huang et al., AAAI 2022 · Biedenkapp et al., ECAI 2020 · Hansen and Zilberstein, AIJ 2001 ·
+    Bertsekas, *Reinforcement Learning and Optimal Control*, 2019 · Ross et al., AISTATS 2011.

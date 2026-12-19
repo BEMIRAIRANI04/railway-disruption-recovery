@@ -1,0 +1,16 @@
+# Architecture decision records
+
+Each record explains one decision, the options weighed and the consequences
+([ADR-0001](0001-record-architecture-decisions.md)).
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions (MADR) | Accepted |
+| [0002](0002-layered-architecture.md) | Ports-and-adapters layering: core / adapters / experiments | Accepted |
+| [0003](0003-stepwise-lns-session.md) | Step-wise C++ LNS session that can be cloned | Accepted |
+| [0004](0004-decision-epochs.md) | Decide at fixed epochs, not every iteration | Accepted |
+| [0005](0005-rollout-labels.md) | Labels from rollouts with common random numbers | Accepted |
+| [0006](0006-model-and-inference.md) | Cost-sensitive MLP trained offline, run in NumPy | Accepted |
+| [0007](0007-evaluation-protocol.md) | Data splits, baselines and statistics | Accepted |
+| [0008](0008-engineering-guardrails.md) | Engineering guardrails enforced in CI | Accepted |
+| [0009](0009-documentation-system.md) | Diátaxis docs built with MkDocs Material | Accepted |
