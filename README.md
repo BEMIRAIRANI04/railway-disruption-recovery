@@ -51,18 +51,25 @@ The project is **Python on top and C++ underneath**. Flatland, the controller, e
 
 ## Project status
 
-The repository is in **early development**. The project structure, tooling, CI and third-party dependencies are in place. The research components are not implemented yet: the modules in `src/rail_recovery/` contain only docstrings, and the C++ module in `cpp/` is a placeholder that proves the build works.
+The **baseline test bench** is in place:
+
+- **Scenarios.** Flatland 3 rail networks with random train breakdowns, generated from YAML configs with fixed seeds. Each scenario is the state of the network right after a train breaks down, together with the plan the trains were following.
+- **Replanner.** An anytime MAPF-LNS replanner written in C++ and called from Python through pybind11. It first repairs the plan by delay propagation (always feasible), then improves it with large neighbourhood search using a fixed repair-group size, neighbourhood rule and replanning order, within a time budget.
+- **Anytime curves.** Every run logs total delay against computation time.
+- **Sweep.** One command sweeps repair-group sizes and time budgets over many scenarios and writes a results table (CSV) and a figure.
+
+Every repaired plan can be checked by running it in Flatland, and the tests do so: the trains follow it exactly. The learned controller is not implemented yet. See [`docs/test_bench.md`](docs/test_bench.md) for how the bench works.
 
 ## Roadmap
 
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Repository structure, tooling, CI and pinned third-party code | Done |
-| 1 | Flatland 3 environment wrapper and disruption scenario generator | Planned |
-| 2 | MAPF-LNS bridge with configurable group size and ordering | Planned |
-| 3 | Baselines: fixed neighbourhood sizes and adaptive (bandit-style) selection | Planned |
+| 1 | Flatland 3 environment wrapper and disruption scenario generator | Done |
+| 2 | MAPF-LNS bridge with configurable group size and ordering | Done |
+| 3 | Baselines: fixed neighbourhood sizes and adaptive (bandit-style) selection | Fixed sizes done; adaptive planned |
 | 4 | Budget-conditioned learned controller and training pipeline | Planned |
-| 5 | Evaluation harness, experiment configs and benchmark results | Planned |
+| 5 | Evaluation harness, experiment configs and benchmark results | Harness and baseline sweep done; results planned |
 | 6 | Documentation and final report | Planned |
 
 ## Repository layout
@@ -70,18 +77,21 @@ The repository is in **early development**. The project structure, tooling, CI a
 ```
 railway-disruption-recovery/
 ├── .github/                 # CI workflow, issue and pull request templates
-├── configs/                 # YAML scenario and experiment configurations
-├── cpp/                     # C++ core and pybind11 bindings (CMake)
+├── configs/
+│   ├── scenarios/           # How disruption scenarios are generated
+│   └── sweeps/              # Which group sizes, budgets and scenarios to run
+├── cpp/                     # C++ replanner and pybind11 bindings (CMake)
+│   ├── include/rail_recovery/
 │   └── src/
 ├── data/                    # Local data, ignored by git
 ├── docs/                    # Design notes and results
 ├── experiments/             # Experiment records and summaries
 ├── notebooks/               # Exploration notebooks
 ├── requirements/            # Lock file inputs and how to regenerate it
-├── scripts/                 # Command-line entry points
+├── scripts/                 # Command-line entry points (run_baseline_sweep.py)
 ├── src/
 │   └── rail_recovery/       # Python package
-│       ├── env/             # Flatland 3 wrappers and disruption scenarios
+│       ├── env/             # Flatland 3 wrappers, plan execution and disruption scenarios
 │       ├── solver/          # Bridge to the C++ MAPF-LNS core
 │       ├── controller/      # Budget-conditioned learned controller
 │       ├── baselines/       # Fixed and adaptive baseline policies
@@ -103,7 +113,7 @@ railway-disruption-recovery/
 
 - Python 3.10 or 3.11
 - Git
-- For the C++ core: CMake 3.20 or newer and a C++17 compiler
+- A C++17 compiler: GCC or Clang on Linux and macOS, or Visual Studio Build Tools with the "Desktop development with C++" workload on Windows. pip compiles the C++ replanner during installation; CMake and pybind11 are fetched automatically.
 
 ### Installation
 
@@ -116,7 +126,9 @@ pip install --no-deps -r requirements.txt
 pre-commit install
 ```
 
-That one command installs the package, Flatland 3, the development tools and the C++ build tools, all at pinned versions. `--no-deps` is needed because `flatland-rl` 3.0.15 declares an outdated `pytest<5` requirement; every dependency is already pinned in `requirements.txt`, so nothing is skipped. See [`requirements/README.md`](requirements/README.md) for details.
+That one command installs the package (compiling the C++ replanner into `rail_recovery/_lns_core`), Flatland 3, the development tools and the C++ build tools, all at pinned versions. After changing C++ code, run `pip install --no-deps -e .` again to rebuild it.
+
+On Windows, if the build stops with "could not find any instance of Visual Studio" or "CMAKE_CXX_COMPILER not set", the Visual Studio Build Tools installation is incomplete. Repair it in the Visual Studio Installer, or run the install from the "x64 Native Tools Command Prompt" after `set CMAKE_GENERATOR=Ninja`. `--no-deps` is needed because `flatland-rl` 3.0.15 declares an outdated `pytest<5` requirement; every dependency is already pinned in `requirements.txt`, so nothing is skipped. See [`requirements/README.md`](requirements/README.md) for details.
 
 ### Run the checks
 
@@ -126,14 +138,35 @@ ruff format --check .
 pytest
 ```
 
-### Build the C++ core
+### Run the baseline sweep
+
+A quick smoke run (3 small scenarios, a few seconds):
 
 ```bash
-cmake -S cpp -B build -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
-cmake --build build --config Release
+python scripts/run_baseline_sweep.py --config configs/sweeps/smoke.yaml
 ```
 
-See [`cpp/README.md`](cpp/README.md) for details.
+The full baseline: repair-group sizes 2, 4, 8, 16 and 32 against time budgets of 1, 5, 10, 30 and 60 seconds, over 50 scenarios with 40 trains each:
+
+```bash
+python scripts/run_baseline_sweep.py --config configs/sweeps/baseline.yaml --workers 4
+```
+
+Each scenario takes about 5 minutes of computation (one 60-second run per group size), so 50 scenarios take about 4 hours on one worker, or about 1 hour with 4. Use at most one worker per physical CPU core, so the runs do not slow each other down and distort the time budgets. Results go to `results/<config name>/`:
+
+| File | Contents |
+|---|---|
+| `results.csv` | One row per scenario, group size and time budget: initial delay, total delay, delay reduction |
+| `summary.csv` | Mean, standard deviation and standard error per group size and budget |
+| `anytime_curves.csv` | Every improvement of every run (time, iteration, total delay) |
+| `sweep.png` | Delay against time budget, and the mean anytime curve per group size |
+| `run_info.json` | Resolved config, software versions and machine details |
+
+Options such as `--num-scenarios`, `--group-sizes`, `--budgets` and `--output` override the config file; run with `--help` for the list.
+
+### Build the C++ core on its own
+
+pip builds the core automatically. To build it standalone with CMake, see [`cpp/README.md`](cpp/README.md).
 
 ## Contributing
 
@@ -154,6 +187,8 @@ See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for every third-party com
 This work builds on the following research and software. If you use this project, please also cite the original work.
 
 - J. Li, Z. Chen, D. Harabor, P. J. Stuckey and S. Koenig. *Anytime Multi-Agent Path Finding via Large Neighborhood Search.* In Proceedings of IJCAI, 2021. Code: [Jiaoyang-Li/MAPF-LNS](https://github.com/Jiaoyang-Li/MAPF-LNS)
+- J. Li, Z. Chen, Y. Zheng, S.-H. Chan, D. Harabor, P. J. Stuckey, H. Ma and S. Koenig. *Scalable Rail Planning and Replanning: Winning the 2020 Flatland Challenge.* In Proceedings of ICAPS, 2021. Code: [Jiaoyang-Li/Flatland](https://github.com/Jiaoyang-Li/Flatland/tree/Flatland2020_solution). The replanner in `cpp/` follows the approach described in this paper (prioritized planning, MAPF-LNS, and delay propagation after malfunctions) but is an independent implementation; no code is copied from it.
+- H. Ma, T. K. S. Kumar and S. Koenig. *Multi-Agent Path Finding with Delay Probabilities.* In Proceedings of AAAI, 2017. Source of the minimum communication policy used for delay propagation.
 - J. Li, Z. Chen, D. Harabor, P. J. Stuckey and S. Koenig. *MAPF-LNS2: Fast Repairing for Multi-Agent Path Finding via Large Neighborhood Search.* In Proceedings of AAAI, 2022. Code: [Jiaoyang-Li/MAPF-LNS2](https://github.com/Jiaoyang-Li/MAPF-LNS2)
 - J. Tan, Y. Luo, J. Li and H. Ma. *Benchmarking Large Neighborhood Search for Multi-Agent Path Finding.* In Proceedings of SoCS, 2025. [arXiv:2407.09451](https://arxiv.org/abs/2407.09451). Cited as related work only; no code is used.
 - S. Mohanty et al. *Flatland-RL: Multi-Agent Reinforcement Learning on Trains.* arXiv:2012.05893, 2020. Code: [flatland-association/flatland-rl](https://github.com/flatland-association/flatland-rl) (MIT)

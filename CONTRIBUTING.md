@@ -13,6 +13,8 @@ pip install --no-deps -r requirements.txt
 pre-commit install
 ```
 
+Installation compiles the C++ replanner in `cpp/`, so you need a C++17 compiler (see the main README). After changing C++ code, run `pip install --no-deps -e .` again to rebuild it.
+
 `requirements.txt` pins every dependency. To add or change one, edit `requirements/requirements.in` and regenerate the lock file as described in [`requirements/README.md`](requirements/README.md).
 
 ## Workflow
@@ -48,4 +50,4 @@ docs: describe the C++ build
 
 ## Third-party code
 
-External code is added only as a git submodule under `third_party/`, and never copied into `src/` or `cpp/`. Check its license first and update [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) in the same pull request.
+External code is added only as a git submodule under `third_party/`, and never copied into `src/` or `cpp/`. The C++ replanner is this project's own code; keep it that way. Check its license first and update [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) in the same pull request.

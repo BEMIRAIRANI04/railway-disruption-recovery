@@ -6,16 +6,14 @@ The MIT License in [`LICENSE`](LICENSE) covers only the code written by this pro
 |---|---|---|---|---|
 | MAPF-LNS | https://github.com/Jiaoyang-Li/MAPF-LNS | `95785de` | USC Research License (non-commercial) | Git submodule at `third_party/mapf_lns` |
 | MAPF-LNS2 | https://github.com/Jiaoyang-Li/MAPF-LNS2 | `1369823` | USC Research License (non-commercial); bundled PIBT code under MIT | Git submodule at `third_party/mapf_lns2` |
-| Flatland 2020 solution | https://github.com/Jiaoyang-Li/Flatland (branch `Flatland2020_solution`) | `6667f18` | USC Research License (non-commercial) | Git submodule at `third_party/flatland_2020_solution`, for reference |
+| Flatland 2020 solution | https://github.com/Jiaoyang-Li/Flatland (branch `Flatland2020_solution`) | `6667f18` | USC Research License (non-commercial) | Git submodule at `third_party/flatland_2020_solution`, for reference only; no code is used |
 | Flatland | https://github.com/flatland-association/flatland-rl | `flatland-rl==3.0.15` | MIT | Python dependency |
 | pybind11 | https://github.com/pybind/pybind11 | `pybind11>=3.0` | BSD-3-Clause | Build dependency for `cpp/` |
 | mapf-lns-unified | https://github.com/ChristinaTan0704/mapf-lns-unified | `d8fab81` | No license file found | Submodule reference at `third_party/mapf_lns_unified`, not checked out by default; no code is used |
 
----|---|---|---|
-| MAPF-LNS | https://github.com/Jiaoyang-Li/MAPF-LNS | USC Research License (non-commercial) | Planned git submodule under `third_party/` |
-| MAPF-LNS2 | https://github.com/Jiaoyang-Li/MAPF-LNS2 | USC Research License (non-commercial); bundled PIBT code under MIT | Planned git submodule under `third_party/` |
-| Flatland | https://github.com/flatland-association/flatland-rl | MIT | Python dependency (`flatland-rl`) |
-| mapf-lns-unified | https://github.com/ChristinaTan0704/mapf-lns-unified | No license file found | Cited only; no code is copied |
+### The replanner in `cpp/`
+
+The C++ replanner in `cpp/` was written for this project and is covered by the MIT License. It implements methods described in published papers (prioritized planning, MAPF-LNS, and the minimum communication policy for delay propagation, as combined by the 2020 Flatland Challenge winners), but it contains no code from MAPF-LNS, MAPF-LNS2 or the Flatland 2020 solution, so their license terms do not apply to it.
 
 ---
 
@@ -41,7 +39,7 @@ The rule-based solvers in `inc/PIBT` and `src/PIBT` of MAPF-LNS2 were taken from
 
 Copyright © 2020 The University of Southern California. All Rights Reserved.
 
-The winning solution to the NeurIPS 2020 Flatland Challenge, by the authors of MAPF-LNS, is released under the same USC Research License described above: educational, research and non-profit use only, with the USC notice kept in all copies. It is included as an unmodified submodule as a reference for coupling a C++ MAPF-LNS solver to Flatland, and the same obligations apply.
+The winning solution to the NeurIPS 2020 Flatland Challenge, by the authors of MAPF-LNS, is released under the same USC Research License described above: educational, research and non-profit use only, with the USC notice kept in all copies. It is included as an unmodified submodule as a reference for coupling a C++ MAPF-LNS solver to Flatland, and the same obligations apply. It targets Flatland 2 and Boost.Python, so it is not built or linked; this project's replanner follows the approach described in its paper with independent code.
 
 ## Flatland
 

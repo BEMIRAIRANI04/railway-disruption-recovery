@@ -8,6 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Baseline test bench for disruption recovery:
+  - C++ anytime MAPF-LNS replanner (`cpp/`): space-time A*, delay propagation after breakdowns, large neighbourhood search with configurable group size, neighbourhood rule and replanning order, and anytime-curve logging. Exposed to Python as `rail_recovery._lns_core` and built by pip through scikit-build-core.
+  - `rail_recovery.solver`: Python types for replanning problems and results, and `solve()`.
+  - `rail_recovery.env`: Flatland 3 environment construction, plan execution with deviation and breakdown detection, and seeded disruption scenarios from YAML configs.
+  - `rail_recovery.baselines.FixedPolicy` and `rail_recovery.evaluation` metrics, budget sweep and figure.
+  - `scripts/run_baseline_sweep.py` with baseline and smoke configs in `configs/`.
+  - Tests for the planner, Flatland rule compatibility, determinism and the sweep; CI runs a smoke sweep.
+  - `docs/test_bench.md`.
+
 - Fully pinned `requirements.txt` so the whole environment installs with one command, with its inputs in `requirements/`.
 
 - Project structure for a Python package (`src/rail_recovery`) with a C++ core (`cpp/`) built through pybind11.

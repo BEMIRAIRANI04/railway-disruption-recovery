@@ -40,9 +40,17 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: requirements.txt
-      - name: Install pinned environment
+      - name: Install pinned environment (compiles the C++ replanner)
         run: pip install --no-deps -r requirements.txt
       - run: pytest --cov --cov-report=term-missing
+      - name: Smoke sweep
+        run: python scripts/run_baseline_sweep.py --config configs/sweeps/smoke.yaml --output results/smoke
+      - name: Upload smoke sweep results
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-sweep
+          path: results/smoke
 
   cpp:
     name: C++ bindings
