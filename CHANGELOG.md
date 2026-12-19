@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Design of the budget-conditioned search controller (`docs/design/`), reviewed with the Elephant-Goldfish protocol (`docs/design/reviews/`), and architecture decision records 0001-0009 (`docs/adr/`).
+
+## [0.1.0] - 2026-12-19
+
+### Added
+
 - Baseline test bench for disruption recovery:
   - C++ anytime MAPF-LNS replanner (`cpp/`): space-time A*, delay propagation after breakdowns, large neighbourhood search with configurable group size, neighbourhood rule and replanning order, and anytime-curve logging. Exposed to Python as `rail_recovery._lns_core` and built by pip through scikit-build-core.
   - `rail_recovery.solver`: Python types for replanning problems and results, and `solve()`.
