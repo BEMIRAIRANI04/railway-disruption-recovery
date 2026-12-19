@@ -19,7 +19,7 @@ Example:
 
 import numpy as np
 
-from rail_recovery.solver import encode_state
+from rail_recovery.core.domain import encode_state
 
 NORTH, EAST, SOUTH, WEST = range(4)
 _STEP_HEADING = {(0, 1): EAST, (1, 0): SOUTH, (0, -1): WEST, (-1, 0): NORTH}

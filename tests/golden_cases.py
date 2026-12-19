@@ -21,14 +21,14 @@ Example:
 import hashlib
 from pathlib import Path
 
-from rail_recovery.solver import (
+from rail_recovery.adapters.lns.solver import solve
+from rail_recovery.core.domain import (
     InitialSolution,
     Neighbourhood,
     RepairProblem,
     ReplanOrder,
-    SearchSettings,
-    solve,
 )
+from rail_recovery.core.settings import SearchSettings
 
 GOLDEN_FILE = Path(__file__).parent / "data" / "golden.json"
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
@@ -43,7 +43,10 @@ def _sha(text: str) -> str:
 
 def golden_problem() -> RepairProblem:
     """The replanning problem of the smoke scenario with seed 2 (delayed trains)."""
-    from rail_recovery.env.scenarios import generate_disruption_scenario, load_scenario_config
+    from rail_recovery.adapters.flatland.scenarios import (
+        generate_disruption_scenario,
+        load_scenario_config,
+    )
 
     config = load_scenario_config(CONFIGS / "scenarios" / "smoke.yaml")
     return generate_disruption_scenario(config, 2).problem
@@ -76,7 +79,10 @@ def solver_digests() -> dict[str, dict[str, object]]:
 
 def scenario_digests() -> dict[str, str]:
     """Digest of the replanning problem of a few seeded disruption scenarios."""
-    from rail_recovery.env.scenarios import generate_disruption_scenario, load_scenario_config
+    from rail_recovery.adapters.flatland.scenarios import (
+        generate_disruption_scenario,
+        load_scenario_config,
+    )
 
     digests = {}
     for config_name, seed in SCENARIO_CASES:

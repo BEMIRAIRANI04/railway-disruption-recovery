@@ -17,8 +17,7 @@ Example:
 import json
 
 import pytest
-
-from .golden_cases import GOLDEN_FILE, scenario_digests, solver_digests
+from tests.golden_cases import GOLDEN_FILE, scenario_digests, solver_digests
 
 
 @pytest.fixture(scope="module")

@@ -28,7 +28,7 @@ dependencies = [
 ]
 
 [project.scripts]
-rail-recovery-sweep = "rail_recovery.evaluation.sweep:main"
+rail-recovery-sweep = "rail_recovery.experiments.sweep.cli:main"
 
 [project.optional-dependencies]
 # Flatland 3 simulator and plotting. flatland-rl 3.0.15 needs numpy<2 and pandas<3 to run.
@@ -60,7 +60,7 @@ minimum-version = "build-system.requires"
 cmake.source-dir = "cpp"
 cmake.build-type = "Release"
 wheel.packages = ["src/rail_recovery"]
-sdist.exclude = ["third_party", "data", "experiments", "notebooks", ".github", "results"]
+sdist.exclude = ["/third_party", "/data", "/experiments", "/notebooks", "/.github", "/results"]
 
 # ---------------------------------------------------------------------------
 # Ruff
@@ -68,7 +68,7 @@ sdist.exclude = ["third_party", "data", "experiments", "notebooks", ".github", "
 [tool.ruff]
 line-length = 100
 target-version = "py310"
-src = ["src", "tests", "scripts"]
+src = ["src", "tests", "scripts", "tools"]
 extend-exclude = ["third_party"]
 
 [tool.ruff.lint]
@@ -89,6 +89,7 @@ convention = "google"
 minversion = "8.0"
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--import-mode=importlib"]
+pythonpath = ["."]
 markers = [
   "sim: tests that need the Flatland simulator (install with the 'sim' extra)",
 ]
