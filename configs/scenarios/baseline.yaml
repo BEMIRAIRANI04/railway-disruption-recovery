@@ -1,0 +1,28 @@
+# Disruption scenarios for the baseline sweep.
+# The seed comes from the sweep config, so one file describes a whole family.
+
+environment:            # Flatland 3 sparse rail network and timetable
+  width: 40
+  height: 40
+  number_of_agents: 40
+  max_num_cities: 6
+  grid_mode: false
+  max_rails_between_cities: 2
+  max_rail_pairs_in_city: 2
+
+malfunctions:           # Flatland's random breakdowns
+  malfunction_rate: 0.005   # per train and step
+  min_duration: 10          # steps
+  max_duration: 30
+
+disruption:
+  # The first breakdown of a train on the map at or after this step is the
+  # disruption. Earlier breakdowns are absorbed by delay propagation.
+  earliest_step: 10
+
+initial_plan:           # timetable before the disruption (deterministic)
+  group_size: 8
+  max_iterations: 100
+
+planning:
+  horizon_factor: 3.0   # search horizon, as a multiple of Flatland's episode length

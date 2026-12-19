@@ -1,0 +1,25 @@
+# Small, fast scenarios for smoke runs and CI.
+
+environment:
+  width: 25
+  height: 25
+  number_of_agents: 8
+  max_num_cities: 2
+  grid_mode: false
+  max_rails_between_cities: 2
+  max_rail_pairs_in_city: 2
+
+malfunctions:
+  malfunction_rate: 0.02
+  min_duration: 5
+  max_duration: 15
+
+disruption:
+  earliest_step: 3
+
+initial_plan:
+  group_size: 4
+  max_iterations: 20
+
+planning:
+  horizon_factor: 3.0
