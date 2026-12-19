@@ -9,8 +9,8 @@ Inputs:
     The ``results.csv`` table of a sweep, as a DataFrame.
 
 Outputs:
-    The ``summary.csv`` DataFrame and a :class:`BudgetTable` (saved as
-    ``budget_table.json``).
+    The ``summary.csv`` DataFrame, a :class:`BudgetTable` (saved as
+    ``budget_table.json``) and the ``actions.json`` catalogue.
 
 Example:
     >>> summary = summarise(results)
@@ -24,6 +24,7 @@ from __future__ import annotations
 import pandas as pd
 
 from rail_recovery.core.actions import Action
+from rail_recovery.core.domain import ReplanOrder
 from rail_recovery.core.policies.budget_table import BudgetEntry, BudgetTable
 
 GROUP_COLUMNS = ["group_size", "replan_order", "time_budget_seconds"]
@@ -53,3 +54,31 @@ def best_fixed_per_budget(summary: pd.DataFrame, neighbourhood: str = "delay_bas
         action = Action(int(best["group_size"])).with_order(str(best["replan_order"]))
         entries.append(BudgetEntry(float(budget), action.name, float(best["mean_total_delay"])))
     return BudgetTable(tuple(entries), neighbourhood)
+
+
+def action_catalogue(results: pd.DataFrame, table: BudgetTable) -> dict[str, object]:
+    """Contents of ``actions.json``: the action space, base actions and bandit priors.
+
+    The prior of each action is its mean share of initial delay removed per
+    second at the smallest budget, used by the warm-started bandit.
+    """
+    names = [
+        Action(int(size), ReplanOrder(order)).name
+        for size, order in results[["group_size", "replan_order"]]
+        .drop_duplicates()
+        .sort_values(["group_size", "replan_order"])
+        .itertuples(index=False)
+    ]
+    smallest = results["time_budget_seconds"].min()
+    rows = results[results["time_budget_seconds"] == smallest]
+    priors = {
+        Action(int(size), ReplanOrder(order)).name: float(
+            group["delay_reduction"].mean() / smallest
+        )
+        for (size, order), group in rows.groupby(["group_size", "replan_order"])
+    }
+    return {
+        "actions": names,
+        "base_by_budget": {f"{entry.budget_seconds:g}": entry.action for entry in table.entries},
+        "prior_rewards": priors,
+    }

@@ -23,6 +23,7 @@ Example:
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 import time
@@ -42,7 +43,11 @@ from rail_recovery.core.policies.fixed import FixedPolicy
 from rail_recovery.experiments.common.run_info import write_run_info
 from rail_recovery.experiments.common.splits import scenario_for_slot
 from rail_recovery.experiments.sweep.config import SweepConfig
-from rail_recovery.experiments.sweep.summary import best_fixed_per_budget, summarise
+from rail_recovery.experiments.sweep.summary import (
+    action_catalogue,
+    best_fixed_per_budget,
+    summarise,
+)
 
 LOGGER = logging.getLogger("rail_recovery.sweep")
 
@@ -161,9 +166,10 @@ def run_sweep(config: SweepConfig, output_dir: str | Path, *, plot: bool = True)
     results.to_csv(output_dir / "results.csv", index=False)
     summary.to_csv(output_dir / "summary.csv", index=False)
     curves.to_csv(output_dir / "anytime_curves.csv", index=False)
-    best_fixed_per_budget(summary, config.neighbourhood.value).save(
-        output_dir / "budget_table.json"
-    )
+    table = best_fixed_per_budget(summary, config.neighbourhood.value)
+    table.save(output_dir / "budget_table.json")
+    catalogue = action_catalogue(results, table)
+    (output_dir / "actions.json").write_text(json.dumps(catalogue, indent=2) + "\n", "utf-8")
     if plot:
         from rail_recovery.experiments.reporting.plotting import plot_sweep
 
