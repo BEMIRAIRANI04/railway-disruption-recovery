@@ -5,6 +5,7 @@ flatland-rl==3.0.15
 numpy>=1.24,<2
 pandas>=1.5,<3
 pyyaml>=6.0
+matplotlib>=3.7
 
 # Development tools
 pytest>=8.0
@@ -12,7 +13,8 @@ pytest-cov>=5.0
 ruff==0.17.8
 pre-commit>=4.0
 
-# C++ bindings
+# C++ core (built by pip through scikit-build-core)
+scikit-build-core>=0.11
 pybind11>=3.0
 cmake>=3.20
 ninja

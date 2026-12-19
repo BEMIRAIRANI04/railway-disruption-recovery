@@ -60,6 +60,7 @@ exceptiongroup==1.3.2 ; python_full_version < '3.11'
     # via
     #   ipython
     #   pytest
+    #   scikit-build-core
 executing==2.3.0
     # via stack-data
 filelock==4.1.0 ; python_full_version < '3.11'
@@ -121,9 +122,13 @@ lazy-importer==0.1.0 ; python_full_version >= '3.11' and python_full_version < '
 lxml==6.2.1
     # via svgutils
 matplotlib==3.10.9 ; python_full_version < '3.11'
-    # via flatland-rl
+    # via
+    #   -r requirements/requirements.in
+    #   flatland-rl
 matplotlib==3.11.2 ; python_full_version >= '3.11'
-    # via flatland-rl
+    # via
+    #   -r requirements/requirements.in
+    #   flatland-rl
 matplotlib-inline==0.2.2
     # via ipython
 msgpack==1.2.4
@@ -159,6 +164,7 @@ packaging==26.4
     #   matplotlib
     #   pyproject-api
     #   pytest
+    #   scikit-build-core
     #   tox
     #   virtualenv
 pandas==2.3.3
@@ -167,6 +173,8 @@ pandas==2.3.3
     #   flatland-rl
 parso==0.8.8
     # via jedi
+pathspec==1.1.1
+    # via scikit-build-core
 pexpect==4.9.0 ; sys_platform != 'emscripten' and sys_platform != 'win32'
     # via ipython
 pillow==12.3.0 ; python_full_version < '3.11'
@@ -272,6 +280,8 @@ requests-toolbelt==1.0.0
     # via python-gitlab
 ruff==0.17.8
     # via -r requirements/requirements.in
+scikit-build-core==1.2.1
+    # via -r requirements/requirements.in
 scipy==1.15.3 ; python_full_version < '3.11'
     # via gym
 scipy==1.17.1 ; python_full_version >= '3.11'
@@ -293,6 +303,7 @@ tomli==2.5.0 ; python_full_version < '3.11'
     #   coverage
     #   pyproject-api
     #   pytest
+    #   scikit-build-core
     #   tox
 tomli-w==1.2.0
     # via tox
@@ -309,6 +320,7 @@ typing-extensions==4.16.0 ; python_full_version < '3.13'
     # via
     #   exceptiongroup
     #   ipython
+    #   scikit-build-core
     #   tox
     #   virtualenv
 tzdata==2026.6
@@ -328,5 +340,4 @@ widgetsnbextension==4.0.16
 zipp==4.1.2
     # via importlib-metadata
 
-# This project, installed in editable mode
 -e .

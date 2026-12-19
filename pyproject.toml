@@ -1,6 +1,7 @@
 [build-system]
-requires = ["hatchling>=1.27"]
-build-backend = "hatchling.build"
+# The C++ core in cpp/ is compiled into rail_recovery/_lns_core during install.
+requires = ["scikit-build-core>=0.11", "pybind11>=3.0"]
+build-backend = "scikit_build_core.build"
 
 [project]
 name = "railway-disruption-recovery"
@@ -26,14 +27,18 @@ dependencies = [
   "pyyaml>=6.0",
 ]
 
+[project.scripts]
+rail-recovery-sweep = "rail_recovery.evaluation.sweep:main"
+
 [project.optional-dependencies]
-# Flatland 3 simulator. flatland-rl 3.0.15 needs numpy<2 and pandas<3 to run.
+# Flatland 3 simulator and plotting. flatland-rl 3.0.15 needs numpy<2 and pandas<3 to run.
 sim = [
   "flatland-rl==3.0.15",
   "numpy>=1.24,<2",
   "pandas>=1.5,<3",
+  "matplotlib>=3.7",
 ]
-# Build the C++ bindings in cpp/.
+# Build the C++ core in cpp/ on its own, outside pip.
 bindings = [
   "pybind11>=3.0",
   "cmake>=3.20",
@@ -50,11 +55,12 @@ dev = [
 Repository = "https://github.com/bemiraiB/railway-disruption-recovery"
 Issues = "https://github.com/bemiraiB/railway-disruption-recovery/issues"
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/rail_recovery"]
-
-[tool.hatch.build.targets.sdist]
-exclude = ["third_party", "data", "experiments", "notebooks", ".github"]
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+cmake.source-dir = "cpp"
+cmake.build-type = "Release"
+wheel.packages = ["src/rail_recovery"]
+sdist.exclude = ["third_party", "data", "experiments", "notebooks", ".github", "results"]
 
 # ---------------------------------------------------------------------------
 # Ruff
@@ -85,6 +91,11 @@ testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--import-mode=importlib"]
 markers = [
   "sim: tests that need the Flatland simulator (install with the 'sim' extra)",
+]
+filterwarnings = [
+  # Upstream deprecations inside flatland-rl 3.0.15 and its dependencies.
+  "ignore::DeprecationWarning:flatland.*",
+  "ignore::DeprecationWarning:importlib_resources.*",
 ]
 
 [tool.coverage.run]
