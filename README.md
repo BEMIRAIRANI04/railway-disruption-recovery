@@ -67,6 +67,7 @@ railway-disruption-recovery/
 │   └── baselines/    # Fixed and adaptive baseline policies
 ├── scripts/          # Training, evaluation and plotting entry points
 ├── tests/            # Unit and integration tests
+├── third_party/      # External code as git submodules (see third_party/README.md)
 └── docs/             # Design notes and results
 ```
 
@@ -74,16 +75,25 @@ railway-disruption-recovery/
 
 Installation and usage instructions will be added once the first runnable component is committed. The project will target Python 3 and the `flatland-rl` package.
 
-## Background
-
-- Li, J., Chen, Z., Harabor, D., Stuckey, P. J., and Koenig, S. *Anytime Multi-Agent Path Finding via Large Neighborhood Search.* IJCAI 2021.
-- Li, J., Chen, Z., Harabor, D., Stuckey, P. J., and Koenig, S. *MAPF-LNS2: Fast Repairing for Multi-Agent Path Finding via Large Neighborhood Search.* AAAI 2022.
-- Flatland: a multi-agent railway scheduling environment. https://flatland.aicrowd.com/
-
 ## Contributing
 
 This is a final-year research project maintained by the project team. Issues and suggestions are welcome through GitHub Issues.
 
-## License
+## License and acknowledgements
 
-A license has not been chosen yet. Until one is added, all rights are reserved by the authors.
+### License
+
+The code written for this project is released under the [MIT License](LICENSE).
+
+This project builds on third-party software that keeps its own license. In particular, **MAPF-LNS and MAPF-LNS2 are released under the USC Research License, which allows educational, research and non-profit use only.** They will be included as unmodified git submodules under [`third_party/`](third_party/README.md), so their original license and copyright notice stay intact. Any use of this project together with those components is limited to non-commercial purposes.
+
+See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for every third-party component, its license and how it is used.
+
+### Acknowledgements and citations
+
+This work builds on the following research and software. If you use this project, please also cite the original work.
+
+- J. Li, Z. Chen, D. Harabor, P. J. Stuckey and S. Koenig. *Anytime Multi-Agent Path Finding via Large Neighborhood Search.* In Proceedings of IJCAI, 2021. Code: [Jiaoyang-Li/MAPF-LNS](https://github.com/Jiaoyang-Li/MAPF-LNS)
+- J. Li, Z. Chen, D. Harabor, P. J. Stuckey and S. Koenig. *MAPF-LNS2: Fast Repairing for Multi-Agent Path Finding via Large Neighborhood Search.* In Proceedings of AAAI, 2022. Code: [Jiaoyang-Li/MAPF-LNS2](https://github.com/Jiaoyang-Li/MAPF-LNS2)
+- J. Tan, Y. Luo, J. Li and H. Ma. *Benchmarking Large Neighborhood Search for Multi-Agent Path Finding.* In Proceedings of SoCS, 2025. [arXiv:2407.09451](https://arxiv.org/abs/2407.09451). Cited as related work only; no code is used.
+- S. Mohanty et al. *Flatland-RL: Multi-Agent Reinforcement Learning on Trains.* arXiv:2012.05893, 2020. Code: [flatland-association/flatland-rl](https://github.com/flatland-association/flatland-rl) (MIT)

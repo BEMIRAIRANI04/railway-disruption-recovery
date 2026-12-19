@@ -1,0 +1,40 @@
+# Third-Party Notices
+
+The MIT License in [`LICENSE`](LICENSE) covers only the code written by this project's authors. This project builds on, or plans to build on, the third-party software listed below. Each component remains under its own license, and nothing in this repository changes those terms.
+
+| Component | Source | License | How it is used here |
+|---|---|---|---|
+| MAPF-LNS | https://github.com/Jiaoyang-Li/MAPF-LNS | USC Research License (non-commercial) | Planned git submodule under `third_party/` |
+| MAPF-LNS2 | https://github.com/Jiaoyang-Li/MAPF-LNS2 | USC Research License (non-commercial); bundled PIBT code under MIT | Planned git submodule under `third_party/` |
+| Flatland | https://github.com/flatland-association/flatland-rl | MIT | Python dependency (`flatland-rl`) |
+| mapf-lns-unified | https://github.com/ChristinaTan0704/mapf-lns-unified | No license file found | Cited only; no code is copied |
+
+---
+
+## MAPF-LNS and MAPF-LNS2
+
+Copyright © 2021 The University of Southern California. All Rights Reserved.
+
+Both projects are released under the USC Research License, which permits use, copying, modification and distribution for educational, research and non-profit purposes, without fee, provided that the USC copyright notice and the license paragraphs appear in all copies. **Commercial use is not permitted** without a separate license from the USC Stevens Center for Innovation.
+
+Obligations for this repository:
+
+- MAPF-LNS and MAPF-LNS2 will be included only as unmodified git submodules, so each keeps its original `license.txt` and USC copyright notice.
+- If any of their source code is ever copied or modified inside this repository, the full USC notice from their `license.txt` must be kept with that code.
+- Any part of this project that depends on MAPF-LNS or MAPF-LNS2 is limited to non-commercial use by their license, even though the project's own code is MIT-licensed.
+
+The full license text is in each project's `license.txt`.
+
+### PIBT, PPS and winPIBT (inside MAPF-LNS2)
+
+The rule-based solvers in `inc/PIBT` and `src/PIBT` of MAPF-LNS2 were taken from https://github.com/Kei18/pibt (v1.3), which is released under the MIT License. That code keeps its MIT terms.
+
+## Flatland
+
+Copyright (c) 2019 SBB AG. Released under the MIT License. See https://github.com/flatland-association/flatland-rl/blob/main/LICENSE.
+
+## mapf-lns-unified
+
+No license file was found in this repository when it was reviewed (December 2026). Without a license, no rights to reuse its code are granted, so **this project does not copy or redistribute any of its code**. It is cited as related work only:
+
+> J. Tan, Y. Luo, J. Li and H. Ma. *Benchmarking Large Neighborhood Search for Multi-Agent Path Finding.* SoCS 2025. arXiv:2407.09451.
