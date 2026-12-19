@@ -1,11 +1,21 @@
 # Scripts
 
-Command-line entry points for training, evaluation and plotting. Scripts stay thin: they parse arguments, load a config from `configs/` and call into the `rail_recovery` package.
+Command-line entry points. Scripts stay thin: they parse arguments, load a config from `configs/` and call into the `rail_recovery` package.
 
-No scripts have been added yet. Planned:
+| Script | Purpose |
+|---|---|
+| `run_baseline_sweep.py` | Sweep repair-group sizes and time budgets for the fixed-policy baseline; writes CSV tables and a figure |
+
+```bash
+python scripts/run_baseline_sweep.py --config configs/sweeps/smoke.yaml
+python scripts/run_baseline_sweep.py --config configs/sweeps/baseline.yaml --workers 4
+```
+
+After installation the same command is also available as `rail-recovery-sweep`.
+
+Planned:
 
 | Script | Purpose |
 |---|---|
 | `train_controller.py` | Train the budget-conditioned controller |
 | `evaluate.py` | Run the controller and baselines across budgets and scenarios |
-| `plot_results.py` | Produce figures from experiment outputs |

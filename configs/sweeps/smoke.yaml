@@ -1,0 +1,18 @@
+# Smoke sweep: a few small scenarios and short budgets. Runs in well under a minute.
+#   python scripts/run_baseline_sweep.py --config configs/sweeps/smoke.yaml
+
+scenario_config: ../scenarios/smoke.yaml
+
+scenarios:
+  count: 3
+  base_seed: 1
+  max_seed_attempts: 5
+
+policy:
+  group_sizes: [2, 4]
+  neighbourhood: delay_based
+  replan_order: random
+
+time_budgets_seconds: [0.05, 0.2]
+solver_seed: 0
+workers: 1

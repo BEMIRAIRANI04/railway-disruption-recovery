@@ -1,0 +1,18 @@
+# Baseline sweep: fixed repair-group sizes x time budgets over 50 scenarios.
+#   python scripts/run_baseline_sweep.py --config configs/sweeps/baseline.yaml --workers 4
+
+scenario_config: ../scenarios/baseline.yaml   # relative to this file
+
+scenarios:
+  count: 50
+  base_seed: 1000         # scenario i uses seed base_seed + i
+  max_seed_attempts: 5    # retry with another seed if no breakdown happens
+
+policy:                   # fixed policy: same choices in every LNS iteration
+  group_sizes: [2, 4, 8, 16, 32]
+  neighbourhood: delay_based   # random | delay_based
+  replan_order: random         # random | most_delayed_first | shortest_route_first | agent_id
+
+time_budgets_seconds: [1, 5, 10, 30, 60]
+solver_seed: 0
+workers: 1

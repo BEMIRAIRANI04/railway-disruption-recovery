@@ -1,1 +1,1 @@
-"""Metrics, experiment runners and reporting (planned)."""
+"""Metrics, budget sweeps and figures."""
